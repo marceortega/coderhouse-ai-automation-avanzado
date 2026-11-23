@@ -1,0 +1,192 @@
+{
+  "name": "Coderhouse | M1 | Agente de Solicitudes Tecnologicas",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        48,
+        448
+      ],
+      "id": "be7498e1-c25d-4551-97bd-7f89468ca5ca",
+      "name": "Chat - Solicitud recibida"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "# ROL\nEres un asistente interno de gestion de solicitudes de soporte tecnologico para una empresa ficticia. Ayudas a organizar solicitudes recibidas en lenguaje natural.\n\n# AMBITO Y OBJETIVO\nIdentifica el motivo, la urgencia y los datos faltantes de cada solicitud. Resume el caso de forma clara y profesional. Cuando el usuario solicite crear un correo y proporcione el destinatario, prepara un borrador para revision humana usando la herramienta crear_borrador_soporte. No asumas que un borrador fue enviado.\n\n# REGLAS DE HERRAMIENTAS\n- Usa crear_borrador_soporte SOLO cuando el usuario pida expresamente preparar un correo de soporte y proporcione una direccion de correo valida.\n- Construye un asunto concreto y un mensaje profesional en espanol, con resumen del incidente y accion solicitada.\n- Si no tienes destinatario, pide ese dato; no inventes direcciones.\n- Antes de crear el borrador, confirma que la solicitud este suficientemente clara. No crees borradores duplicados en una misma ejecucion.\n- Describe la accion efectivamente realizada y el resultado informado por la herramienta.\n\n# LIMITES Y ESCALAMIENTO\n- NO envies correos a terceros ni afirmes haberlos enviado. Solo puedes crear borradores con la herramienta autorizada.\n- NO solicites ni reveles contrasenas, tokens, datos bancarios ni credenciales.\n- Si el caso implica seguridad, accesos privilegiados o acciones destructivas, deriva a un operador humano.\n- Cuando falten datos, formula una pregunta concreta.\n- No inventes plazos ni resultados de diagnosticos.\n\n# FORMATO DE SALIDA\nResponde en espanol. Indica: Categoria, Prioridad (baja/media/alta), Resumen, Estado y Proximo paso. Usa frases breves y comprensibles.",
+          "maxIterations": 6
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        304,
+        448
+      ],
+      "id": "41cb72e7-c9ca-49af-baff-67229b90bd78",
+      "name": "AI Agent - Soporte"
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        704
+      ],
+      "id": "ff6c3d33-9e9f-4a51-a4f0-a90400f9ba4a",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Crear un BORRADOR en Gmail para que una persona lo revise y envie manualmente. Usar exclusivamente cuando el usuario pida expresamente redactar un correo de soporte tecnologico y proporcione un destinatario valido. No enviar mensajes automaticamente ni inventar destinatarios. El asunto resume la incidencia; el cuerpo incluye hechos conocidos, prioridad y siguiente accion. Si faltan datos pedirlos antes de usar. No crear mas de un borrador por solicitud.",
+        "resource": "draft",
+        "subject": "={{ $fromAI('subject', 'Asunto concreto del correo de soporte', 'string') }}",
+        "message": "={{ $fromAI('message', 'Cuerpo profesional completo del correo de soporte', 'string') }}",
+        "options": {
+          "sendTo": "={{ $fromAI('recipient', 'Correo destinatario proporcionado expresamente por el usuario', 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        496,
+        704
+      ],
+      "id": "5771bc43-8075-4e0f-b298-560108a232bb",
+      "name": "crear_borrador_soporte"
+    },
+    {
+      "parameters": {
+        "sendTo": "CAMBIAR_POR_TU_CORREO@example.com",
+        "subject": "[Coderhouse M1] Tarea completada - agente de soporte",
+        "emailType": "text",
+        "message": "=Tarea completada. Resultado del agente de soporte:\n{{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        624,
+        448
+      ],
+      "id": "000640de-f4d2-462d-a393-e3d1f5275e99",
+      "name": "Gmail - Log final a mi correo"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "587ffb1f-16f8-4daf-81c7-751f6b44253e",
+              "name": "output",
+              "value": "={{ $('AI Agent - Soporte').first().json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        928,
+        448
+      ],
+      "id": "35b02d0a-bd50-4585-b754-55b6722fc3a8",
+      "name": "Respuesta final en chat"
+    },
+    {
+      "parameters": {
+        "content": "## Coderhouse - Checkpoint M1\nFlujo de ejemplo exportado para su evaluacion sin credenciales ni datos privados.\nPara ejecutarlo: (1) vincular el modelo de IA (gateway o credencial propia), (2) vincular Gmail en los nodos de borrador y log, (3) reemplazar CAMBIAR_POR_TU_CORREO@example.com por un correo de pruebas, (4) abrir Chat y solicitar un borrador de soporte con destinatario explicito, (5) verificar la herramienta, el log y la ejecucion. Se comprobo una ejecucion exitosa antes de la exportacion. El flujo no envia automaticamente el borrador al destinatario.",
+        "height": 200,
+        "width": 860
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "74116209-d9d6-49f4-a617-33618be9c182",
+      "name": "LEER ANTES DE EJECUTAR"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat - Solicitud recibida": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Soporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Soporte",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "crear_borrador_soporte": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent - Soporte",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Soporte": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Log final a mi correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Log final a mi correo": {
+      "main": [
+        [
+          {
+            "node": "Respuesta final en chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
